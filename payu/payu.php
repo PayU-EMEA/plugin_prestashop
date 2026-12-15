@@ -1015,6 +1015,7 @@ class PayU extends PaymentModule
                 'order_total' => $params['order']->total_paid,
                 'id_order' => $params['order']->id,
                 'order_reference' => $params['order']->reference,
+                'key' => $params['order']->secure_key,
                 'is_retry' => true,
                 'paymentMethods' => $payMethods
             ];
@@ -1038,10 +1039,11 @@ class PayU extends PaymentModule
      * @param bool $retry
      * @param bool $retry16
      * @param float $totalPrice
+     * @param array $paymentParams
      *
      * @return array
      */
-    private function getCreditPaymentOptions($retry, $retry16, $totalPrice)
+    private function getCreditPaymentOptions($retry, $retry16, $totalPrice, $paymentParams = [])
     {
         $creditPaymentOptions = [];
 
@@ -1062,9 +1064,9 @@ class PayU extends PaymentModule
                     ->setModuleName($this->name)
                     ->setLogo($this->getPayuLogo('payu_later_klarna_logo.svg'))
                     ->setAction($this->context->link->getModuleLink($this->name, 'payment',
-                        [
+                        array_merge([
                             'payMethod' => $availablePayLaterKlarna
-                        ]
+                        ], $paymentParams)
                     ));
                 if ($retry) {
                     $payLaterKlarnaOption->setAdditionalInformation('<span class="payment-name" data-pm="' . $availablePayLaterKlarna . '"></span>');
@@ -1094,9 +1096,9 @@ class PayU extends PaymentModule
                     ->setModuleName($this->name)
                     ->setLogo($this->getPayuLogo('payu_later_paypo_logo.svg'))
                     ->setAction($this->context->link->getModuleLink($this->name, 'payment',
-                        [
+                        array_merge([
                             'payMethod' => $availablePayLaterPaypo
-                        ]
+                        ], $paymentParams)
                     ));
                 if ($retry) {
                     $payLaterPaypoOption->setAdditionalInformation('<span class="payment-name" data-pm="' . $availablePayLaterPaypo . '"></span>');
@@ -1126,9 +1128,9 @@ class PayU extends PaymentModule
                     ->setModuleName($this->name)
                     ->setLogo($this->getPayuLogo('payu_later_twisto_logo.svg'))
                     ->setAction($this->context->link->getModuleLink($this->name, 'payment',
-                        [
+                        array_merge([
                             'payMethod' => $availablePayLaterTwisto
-                        ]
+                        ], $paymentParams)
                     ));
                 if ($retry) {
                     $payLaterTwistoOption->setAdditionalInformation('<span class="payment-name" data-pm="' . $availablePayLaterTwisto . '"></span>');
@@ -1156,9 +1158,9 @@ class PayU extends PaymentModule
                     ->setModuleName($this->name)
                     ->setLogo($this->getPayuLogo('payu_twisto_pay_in_3.svg'))
                     ->setAction($this->context->link->getModuleLink($this->name, 'payment',
-                        [
+                        array_merge([
                             'payMethod' => CreditPaymentMethod::INSTALLMENT_TWISTO_SLICE
-                        ]
+                        ], $paymentParams)
                     ));
                 if ($retry) {
                     $twistoSliceOption->setAdditionalInformation('<span class="payment-name" data-pm="dpts"></span>');
@@ -1183,9 +1185,9 @@ class PayU extends PaymentModule
                     ->setLogo($this->getPayuLogo('payu_pragma_pay.svg'))
                     ->setAdditionalInformation($this->fetchTemplate('checkout_pragma_pay.tpl'))
                     ->setAction($this->context->link->getModuleLink($this->name, 'payment',
-                        [
+                        array_merge([
                             'payMethod' => CreditPaymentMethod::PRAGMA_PAY
-                        ]
+                        ], $paymentParams)
                     ));
             }
             $creditPaymentOptions[] = $pragmaPayOption;
@@ -1213,9 +1215,9 @@ class PayU extends PaymentModule
                     ->setLogo($this->getPayuLogo('payu_installment.svg'))
                     ->setAdditionalInformation($this->fetchTemplate('checkout_installment.tpl'))
                     ->setAction($this->context->link->getModuleLink($this->name, 'payment',
-                        [
+                        array_merge([
                             'payMethod' => CreditPaymentMethod::INSTALLMENT
-                        ]
+                        ], $paymentParams)
                     ));
             }
             $creditPaymentOptions[] = $installmentOption;
@@ -1249,6 +1251,7 @@ class PayU extends PaymentModule
         $paymentId = Tools::getValue('payment_id', '');
         $paymentOptions = [];
         $retry16 = !$this->is17() && $retry;
+        $paymentParams = $retry ? ['key' => $params['key']] : [];
 
         if ($retry) {
             $paymentMethods = $params['paymentMethods'];
@@ -1258,11 +1261,11 @@ class PayU extends PaymentModule
 
         // credit payment options definition must stay on top, because it assigns smarty variables,
         // which are used by paymentTransferList17.tpl
-        $creditPaymentOptions = $this->getCreditPaymentOptions($retry, $retry16, $totalPrice);
+        $creditPaymentOptions = $this->getCreditPaymentOptions($retry, $retry16, $totalPrice, $paymentParams);
         $this->smarty->assign([
             'conditionTemplate' => _PS_MODULE_DIR_ . 'payu/views/templates/front/conditions17.tpl',
             'conditionUrl' => $this->getPayConditionUrl(),
-            'payuPayAction' => $this->context->link->getModuleLink('payu', 'payment'),
+            'payuPayAction' => $this->context->link->getModuleLink('payu', 'payment', $paymentParams),
             'paymentMethods' => $paymentMethods['payByLinks'],
             'separateBlik' => Configuration::get('PAYU_SEPARATE_BLIK_PAYMENT'),
             'separateInstallments' => Configuration::get('PAYU_SEPARATE_INSTALLMENTS'),
@@ -1314,7 +1317,7 @@ class PayU extends PaymentModule
                     if ($retry) {
                         $cardPaymentOption->setAdditionalInformation('<span class="payment-name" data-pm="c"></span>');
                     }
-                    $cardPaymentOption->setAction($this->context->link->getModuleLink($this->name, 'payment', ['payMethod' => 'c']));
+                    $cardPaymentOption->setAction($this->context->link->getModuleLink($this->name, 'payment', array_merge(['payMethod' => 'c'], $paymentParams)));
                 }
             }
 
@@ -1348,7 +1351,7 @@ class PayU extends PaymentModule
                     ->setAdditionalInformation($this->fetchTemplate('googlePay17.tpl'))
                     ->setModuleName($this->name)
                     ->setLogo($this->getPayuLogo('payu_google_pay.svg'))
-                    ->setAction($this->context->link->getModuleLink($this->name, 'payment', ['payMethod' => 'ap']));
+                    ->setAction($this->context->link->getModuleLink($this->name, 'payment', array_merge(['payMethod' => 'ap'], $paymentParams)));
             }
 
             $paymentOptions[] = $googlePayPaymentOption;
@@ -1382,7 +1385,7 @@ class PayU extends PaymentModule
                     ->setAdditionalInformation($this->fetchTemplate('applePay17.tpl'))
                     ->setModuleName($this->name)
                     ->setLogo($this->getPayuLogo('payu_apple_pay.svg'))
-                    ->setAction($this->context->link->getModuleLink($this->name, 'payment', ['payMethod' => 'jp']));
+                    ->setAction($this->context->link->getModuleLink($this->name, 'payment', array_merge(['payMethod' => 'jp'], $paymentParams)));
             }
 
             $paymentOptions[] = $applePayPaymentOption;
@@ -1403,9 +1406,9 @@ class PayU extends PaymentModule
                     ->setModuleName($this->name)
                     ->setLogo($this->getPayuLogo('blik.svg'))
                     ->setAction($this->context->link->getModuleLink($this->name, 'payment',
-                        [
+                        array_merge([
                             'payMethod' => 'blik'
-                        ]
+                        ], $paymentParams)
                     ));
             }
 
@@ -1431,7 +1434,7 @@ class PayU extends PaymentModule
             $paymentOption = new PrestaShop\PrestaShop\Core\Payment\PaymentOption();
             $paymentOption
                 ->setModuleName($this->name)
-                ->setAction($this->context->link->getModuleLink($this->name, 'payment', ['payMethod' => Configuration::get('PAYU_PAYMENT_METHODS_GRID') === '1' ? 'transfer' : 'pbl']))
+                ->setAction($this->context->link->getModuleLink($this->name, 'payment', array_merge(['payMethod' => Configuration::get('PAYU_PAYMENT_METHODS_GRID') === '1' ? 'transfer' : 'pbl'], $paymentParams)))
                 ->setLogo($this->getPayuLogo())
                 ->setCallToActionText(empty($paymentOptions)
                     ? $this->l('Pay by online transfer or card')

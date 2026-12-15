@@ -226,6 +226,12 @@ class PayUPaymentModuleFrontController extends ModuleFrontController
         if (!Validate::isLoadedObject($this->order) || $this->order->reference !== $order_reference) {
             Tools::redirect('index.php?controller=history');
         }
+        $customer = new Customer($this->order->id_customer);
+        if (!(($this->context->customer->isLogged() && (int)$this->order->id_customer === (int)$this->context->customer->id)
+            || ($customer->is_guest && $this->order->secure_key === Tools::getValue('key')))
+        ) {
+            Tools::redirect('index.php?controller=history');
+        }
         if (!$this->payu->hasRetryPayment($this->order->id, $this->order->current_state)) {
             Tools::redirect('index.php?controller=history');
         }
