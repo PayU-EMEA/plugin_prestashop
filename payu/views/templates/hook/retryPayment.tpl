@@ -10,7 +10,7 @@
 	{if isset($payuNotifications.error)}
 		<div class="alert alert-warning">
 			{foreach $payuNotifications.error as $error}
-				{$error}
+				{$error|escape:'htmlall':'UTF-8'}
 				<br>
 			{/foreach}
 		</div>
