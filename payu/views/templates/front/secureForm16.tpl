@@ -10,7 +10,7 @@
 {if	$retryPayment && isset($payuNotifications.card)}
 	<div id="transfer-response-box" class="alert alert-warning" style="margin-bottom: 10px;">
 		{foreach $payuNotifications.card as $error}
-			{$error}
+			{$error|escape:'htmlall':'UTF-8'}
 			<br>
 		{/foreach}
 	</div>
