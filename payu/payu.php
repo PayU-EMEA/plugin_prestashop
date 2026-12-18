@@ -3003,9 +3003,24 @@ class PayU extends PaymentModule
         if (!(Validate::isInt(Configuration::get($state)) && Validate::isLoadedObject($order_state = new OrderState(Configuration::get($state))))) {
             $order_state = new OrderState();
 
-            if (!empty($names)) {
-                foreach ($names as $code => $name) {
-                    $order_state->name[Language::getIdByIso($code)] = $name;
+            // OrderState->name is required for the shop default language.
+            // PayU only ships labels for en/pl/cs, and Language::getIdByIso()
+            // returns null when that language is not installed, so fill every
+            // installed language and fall back to English when needed.
+            $fallbackName = '';
+            if (is_array($names) && !empty($names['en'])) {
+                $fallbackName = $names['en'];
+            } elseif (is_array($names) && !empty($names)) {
+                $fallbackName = (string) reset($names);
+            }
+
+            foreach (Language::getLanguages(false) as $language) {
+                $idLang = (int) $language['id_lang'];
+                $isoCode = Tools::strtolower($language['iso_code']);
+                if (is_array($names) && !empty($names[$isoCode])) {
+                    $order_state->name[$idLang] = $names[$isoCode];
+                } elseif ($fallbackName !== '') {
+                    $order_state->name[$idLang] = $fallbackName;
                 }
             }
             $order_state->send_email = false;
