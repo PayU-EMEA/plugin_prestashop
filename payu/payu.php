@@ -3253,7 +3253,15 @@ class PayU extends PaymentModule
             unset($_COOKIE['payuNotifications']);
         }
 
-        if (isset($payuNotifications)) {
+        if (isset($payuNotifications) && is_array($payuNotifications)) {
+            foreach ($payuNotifications as $key => $messages) {
+                if (!is_array($messages)) {
+                    unset($payuNotifications[$key]);
+                    continue;
+                }
+                $payuNotifications[$key] = array_filter($messages, 'is_string');
+            }
+
             $this->smarty->assign([
                 'payuNotifications' => $payuNotifications
             ]);

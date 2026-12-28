@@ -22,11 +22,13 @@ class PayUNotificationModuleFrontController extends ModuleFrontController
 
         if (!$payu->initializeOpenPayU($currency)) {
             header('HTTP/1.1 400 Bad Request', true, 400);
-            die('OPU not properly configured for currency: ' . $currency);
+            header('Content-Type: text/plain; charset=UTF-8');
+            die('OPU not properly configured for currency');
         }
 
         if (OpenPayU_Configuration::getSignatureKey() === '') {
             header('HTTP/1.1 400 Bad Request', true, 400);
+            header('Content-Type: text/plain; charset=UTF-8');
             die('Missing signature key');
         }
 
@@ -34,8 +36,10 @@ class PayUNotificationModuleFrontController extends ModuleFrontController
             $result = OpenPayU_Order::consumeNotification($data);
 
         } catch (OpenPayU_Exception $e) {
+            SimplePayuLogger::addLog('notification', __FUNCTION__, 'Invalid notification: ' . $e->getMessage());
             header('HTTP/1.1 400 Bad Request', true, 400);
-            die($e->getMessage());
+            header('Content-Type: text/plain; charset=UTF-8');
+            die('Invalid notification');
         }
 
         $response = $result->getResponse();
