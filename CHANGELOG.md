@@ -1,3 +1,9 @@
+## 3.6.2
+* [Fix] Send plain notification errors and escape displayed messages (Thanks [@lbajsarowicz](https://github.com/lbajsarowicz))
+* [Fix] Allow retry payment only for the order owner (Thanks [@lbajsarowicz](https://github.com/lbajsarowicz))
+* [Fix] Fill OrderState names for every installed language (Thanks [@Prestaplugins](https://github.com/Prestaplugins))
+* [Add] RO translations for PayU statuses
+
 ## 3.6.1
 * [Fix] hookAdminOrder crashes order view
 * [Add] Show payment status on thank you page
