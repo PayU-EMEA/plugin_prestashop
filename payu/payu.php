@@ -21,7 +21,7 @@ class PayU extends PaymentModule
 {
     const CONDITION_PL = 'http://static.payu.com/sites/terms/files/payu_terms_of_service_single_transaction_pl_pl.pdf';
     const CONDITION_EN = 'http://static.payu.com/sites/terms/files/payu_terms_of_service_single_transaction_pl_en.pdf';
-    const CONDITION_CS = 'http://static.payu.com/sites/terms/files/Podmínky pro provedení jednorázové platební transakce v PayU.pdf';
+    const CONDITION_CS = 'http://static.payu.com/sites/terms/files/payu_terms_of_service_single_transaction_cs.pdf';
 
     public $cart = null;
     public $id_cart = null;
@@ -82,11 +82,11 @@ class PayU extends PaymentModule
             Configuration::updateValue('SANDBOX_PAYU_MC_OAUTH_CLIENT_ID', '') &&
             Configuration::updateValue('SANDBOX_PAYU_MC_OAUTH_CLIENT_SECRET', '') &&
             Configuration::updateValue('PAYU_PAYMENT_STATUS_PENDING', $this->addNewOrderState('PAYU_PAYMENT_STATUS_PENDING',
-                ['en' => 'PayU payment pending', 'pl' => 'Płatność PayU rozpoczęta', 'cs' => 'Transakce PayU je zahájena'])) &&
+                ['en' => 'PayU payment pending', 'pl' => 'Płatność PayU rozpoczęta', 'cs' => 'Transakce PayU je zahájena', 'ro' => 'Plată PayU în așteptare'])) &&
             Configuration::updateValue('PAYU_PAYMENT_STATUS_SENT', $this->addNewOrderState('PAYU_PAYMENT_STATUS_SENT',
-                ['en' => 'PayU payment waiting for confirmation', 'pl' => 'Płatność PayU oczekuje na odbiór', 'cs' => 'Transakce  čeká na přijetí'])) &&
+                ['en' => 'PayU payment waiting for confirmation', 'pl' => 'Płatność PayU oczekuje na odbiór', 'cs' => 'Transakce PayU čeká na přijetí', 'ro' => 'Plată PayU în așteptarea confirmării'])) &&
             Configuration::updateValue('PAYU_PAYMENT_STATUS_CANCELED', $this->addNewOrderState('PAYU_PAYMENT_STATUS_CANCELED',
-                ['en' => 'PayU payment canceled', 'pl' => 'Płatność PayU anulowana', 'cs' => 'Transakce PayU zrušena'])) &&
+                ['en' => 'PayU payment canceled', 'pl' => 'Płatność PayU anulowana', 'cs' => 'Transakce PayU zrušena', 'ro' => 'Plată PayU anulată'])) &&
             Configuration::updateValue('PAYU_PAYMENT_STATUS_COMPLETED', 2) &&
             Configuration::updateValue('PAYU_PAYMENT_SHOW_STATUS', $this->is17() ? 1 : 0) &&
             Configuration::updateValue('PAYU_REPAY', 0) &&
@@ -2995,26 +2995,20 @@ class PayU extends PaymentModule
         ];
     }
 
-    /**
-     * @param string $state
-     * @param array $names
-     *
-     * @return bool
-     */
-    public function addNewOrderState($state, $names)
+    public function addNewOrderState(string $state, array $names): int
     {
-        if (!(Validate::isInt(Configuration::get($state)) && Validate::isLoadedObject($order_state = new OrderState(Configuration::get($state))))) {
+        $stateId = Configuration::get($state);
+        $order_state = Validate::isInt($stateId) ? new OrderState((int) $stateId) : null;
+
+        if (!Validate::isLoadedObject($order_state)) {
             $order_state = new OrderState();
 
-            // OrderState->name is required for the shop default language.
-            // PayU only ships labels for en/pl/cs, and Language::getIdByIso()
-            // returns null when that language is not installed, so fill every
-            // installed language and fall back to English when needed.
-            $fallbackName = '';
-            if (is_array($names) && !empty($names['en'])) {
+            if (!empty($names['en'])) {
                 $fallbackName = $names['en'];
-            } elseif (is_array($names) && !empty($names)) {
+            } elseif (!empty($names)) {
                 $fallbackName = (string) reset($names);
+            } else {
+                $fallbackName = $state;
             }
 
             foreach (Language::getLanguages(false) as $language) {
@@ -3022,22 +3016,19 @@ class PayU extends PaymentModule
                 $isoCode = Tools::strtolower($language['iso_code']);
                 if (is_array($names) && !empty($names[$isoCode])) {
                     $order_state->name[$idLang] = $names[$isoCode];
-                } elseif ($fallbackName !== '') {
+                } else {
                     $order_state->name[$idLang] = $fallbackName;
                 }
             }
+
             $order_state->send_email = false;
             $order_state->invoice = false;
             $order_state->unremovable = true;
             $order_state->color = '#002124';
             $order_state->module_name = 'payu';
-
-            if (!$order_state->add() || !Configuration::updateValue($state, $order_state->id)) {
-                return false;
-            }
+            $order_state->add();
 
             copy(_PS_MODULE_DIR_ . $this->name . '/logo.gif', _PS_IMG_DIR_ . 'os/' . $order_state->id . '.gif');
-
         }
 
         return $order_state->id;
